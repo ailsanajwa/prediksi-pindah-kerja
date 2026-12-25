@@ -7,8 +7,8 @@ apakah seorang peserta pelatihan berpotensi ingin pindah kerja atau tidak.
 """
 
 from pathlib import Path
+import altair as alt
 import joblib
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -304,7 +304,7 @@ with tab_prediksi:
     with st.form("form_prediksi_peserta"):
         # Bagian A: Profil & Pendidikan
         st.markdown("##### 1. Profil & Pendidikan")
-        col1, col2, col3 = st.columns(3)
+        col1, col2 = st.columns(2)
         with col1:
             kode_kota = st.selectbox(
                 "Kode Kota",
@@ -319,11 +319,10 @@ with tab_prediksi:
                 help="Rentang logis 0 sampai 1. Nilai di luar rentang akan diimputasi median.",
             )
             jenis_kelamin = st.selectbox("Jenis Kelamin", PILIHAN_JENIS_KELAMIN)
-        with col2:
             status_kuliah = st.selectbox("Status Kuliah", PILIHAN_STATUS_KULIAH)
             pendidikan = st.selectbox("Pendidikan Terakhir", PILIHAN_PENDIDIKAN, index=2)
+        with col2:
             jurusan = st.selectbox("Jurusan", PILIHAN_JURUSAN)
-        with col3:
             pengalaman_relevan = st.selectbox("Pengalaman Relevan", PILIHAN_PENGALAMAN_RELEVAN)
             lama_pengalaman_thn = st.selectbox(
                 "Lama Pengalaman Kerja (Tahun)",
@@ -336,16 +335,16 @@ with tab_prediksi:
 
         # Bagian B: Pekerjaan & Perusahaan
         st.markdown("##### 2. Pekerjaan & Perusahaan")
-        col4, col5, col6 = st.columns(3)
-        with col4:
+        col3, col4 = st.columns(2)
+        with col3:
             ukuran_perusahaan = st.selectbox(
                 "Ukuran Perusahaan (Karyawan)", PILIHAN_UKURAN_PERUSAHAAN, index=2
             )
             tipe_perusahaan = st.selectbox("Tipe Perusahaan", PILIHAN_TIPE_PERUSAHAAN)
-        with col5:
             jeda_pindah_kerja_thn = st.selectbox(
                 "Jeda Pindah Kerja (Tahun)", PILIHAN_JEDA_PINDAH, index=1
             )
+        with col4:
             skor_kepuasan_kerja = st.number_input(
                 "Skor Kepuasan Kerja (30–90)",
                 min_value=0.0,
@@ -353,7 +352,6 @@ with tab_prediksi:
                 value=69.3,
                 step=0.5,
             )
-        with col6:
             persentase_kenaikan_gaji = st.number_input(
                 "Persentase Kenaikan Gaji (%)",
                 min_value=0.0,
@@ -373,8 +371,8 @@ with tab_prediksi:
 
         # Bagian C: Pelatihan & Aktivitas
         st.markdown("##### 3. Pelatihan & Aktivitas")
-        col7, col8, col9 = st.columns(3)
-        with col7:
+        col5, col6 = st.columns(2)
+        with col5:
             jam_pelatihan = st.number_input(
                 "Jam Pelatihan (0–500)",
                 value=47.0,
@@ -387,7 +385,6 @@ with tab_prediksi:
                 step=0.5,
                 help="Rentang logis 0 sampai 100. Nilai di luar rentang akan diimputasi median.",
             )
-        with col8:
             jumlah_modul_selesai = st.number_input(
                 "Jumlah Modul Selesai",
                 min_value=0,
@@ -395,8 +392,8 @@ with tab_prediksi:
                 value=6,
                 step=1,
             )
+        with col6:
             sumber_info = st.selectbox("Sumber Info Pelatihan", PILIHAN_SUMBER_INFO)
-        with col9:
             kegiatan_ekstrakurikuler = st.selectbox(
                 "Kegiatan Ekstrakurikuler", PILIHAN_EKSTRAKURIKULER
             )
@@ -455,13 +452,13 @@ with tab_prediksi:
             st.warning(
                 f"### ⚠️ Ingin pindah kerja\n"
                 f"Peserta diprediksi **ingin pindah kerja** dengan probabilitas "
-                f"**{prob_ingin_pindah:.1f}%**."
+                f"**{prob_ingin_pindah:.2f}%**."
             )
         else:
             st.success(
                 f"### ✅ Tidak ingin pindah kerja\n"
                 f"Peserta diprediksi **tidak ingin pindah kerja** dengan probabilitas "
-                f"**{prob_tidak_pindah:.1f}%**."
+                f"**{prob_tidak_pindah:.2f}%**."
             )
 
         m_col1, m_col2 = st.columns(2)
@@ -489,26 +486,26 @@ with tab_grafik:
 
     df_imp = ambil_feature_importance(model_pipe, top_n=12)
 
-    fig, ax = plt.subplots(figsize=(9, 5))
-    df_plot = df_imp.sort_values(by="Importance", ascending=True)
-    bars = ax.barh(df_plot["Fitur"], df_plot["Importance"], color="#2b6cb0")
-    ax.set_xlabel("Tingkat Kepentingan (Feature Importance)")
-    ax.set_title("Top 12 Fitur Paling Berpengaruh dalam Model")
-    ax.set_xlim(0, df_plot["Importance"].max() * 1.18)
-    ax.grid(axis="x", linestyle="--", alpha=0.4)
-
-    for bar in bars:
-        lebar = bar.get_width()
-        ax.text(
-            lebar + 0.002,
-            bar.get_y() + bar.get_height() / 2,
-            f"{lebar:.3f}",
-            va="center",
-            fontsize=9,
+    bars = (
+        alt.Chart(df_imp)
+        .mark_bar(color="#2b6cb0", cornerRadiusEnd=4)
+        .encode(
+            x=alt.X("Importance:Q", title="Tingkat Kepentingan (Feature Importance)"),
+            y=alt.Y("Fitur:N", sort="-x", title="Fitur"),
+            tooltip=[
+                alt.Tooltip("Fitur:N", title="Fitur"),
+                alt.Tooltip("Importance:Q", title="Importance", format=".4f"),
+            ],
         )
-
-    plt.tight_layout()
-    st.pyplot(fig)
+    )
+    text = bars.mark_text(align="left", baseline="middle", dx=4, fontSize=11).encode(
+        text=alt.Text("Importance:Q", format=".3f")
+    )
+    chart = (bars + text).properties(
+        height=420,
+        title="Top 12 Fitur Paling Berpengaruh dalam Model",
+    )
+    st.altair_chart(chart, width="stretch")
 
     st.info(
         "**Catatan Interpretasi:** Nilai *feature importance* menunjukkan seberapa sering "
